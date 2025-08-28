@@ -22,10 +22,13 @@ public class TransactionController {
     final TransactionService transactionService;
 
     @PostMapping
-    public ResponseEntity<TransactionResponse> saveTransaction(@Valid @RequestBody TransactionRequest request) {
+    public ResponseEntity<TransactionResponse> saveTransaction(
+            @Valid @RequestBody TransactionRequest request,
+            @RequestParam Long userId
+    ) {
 
         try {
-            TransactionResponse response = transactionService.createTransaction(request);
+            TransactionResponse response = transactionService.createTransaction(request, userId);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
@@ -34,9 +37,11 @@ public class TransactionController {
     }
 
     @GetMapping
-    public ResponseEntity<List<TransactionResponse>> getAllTransactions() {
+    public ResponseEntity<List<TransactionResponse>> getAllTransactions(
+            @RequestParam Long userId
+    ) {
         try {
-            List<TransactionResponse> transactions = transactionService.getAllTransactions();
+            List<TransactionResponse> transactions = transactionService.getAllTransactions(userId);
             return ResponseEntity.ok(transactions);
         } catch (Exception e) {
             return ResponseEntity.internalServerError().build();
@@ -44,18 +49,24 @@ public class TransactionController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TransactionResponse> getTransactions(@PathVariable Long id) {
+    public ResponseEntity<TransactionResponse> getTransactions(
+            @PathVariable Long id,
+            @RequestParam Long userId
+    ) {
 
-        return transactionService.getTransactionById(id)
+        return transactionService.getTransactionById(id, userId)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
 
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTransaction(@PathVariable Long id) {
-        if (transactionService.getTransactionById(id).isPresent()) {
-            transactionService.deleteTransaction(id);
+    public ResponseEntity<Void> deleteTransaction(
+            @PathVariable Long id,
+            @RequestParam Long userId
+            ) {
+        if (transactionService.getTransactionById(id, userId).isPresent()) {
+            transactionService.deleteTransaction(id, userId);
             return ResponseEntity.ok().build();
         }
         return ResponseEntity.notFound().build();
