@@ -2,6 +2,11 @@ server:
   port: 8080
 
 spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          secret-value: ${jwt.secret}
   datasource:
     url: jdbc:postgresql://localhost:5432/finance_tracker
     username: postgres
@@ -15,6 +20,10 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
     show-sql: true
+
+jwt:
+  secret: "${JWT_SECRET:fLxS5pP8vJyA2dR9gUwXzB7qE4tH6nM1cK3rT0vY7iZ5lO8pQ2aS9dF4jU7nW0x}"
+  expiration: 86400000 # 24 hours in milliseconds
 
 logging:
   level:

@@ -8,6 +8,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -24,11 +26,12 @@ public class TransactionController {
     @PostMapping
     public ResponseEntity<TransactionResponse> saveTransaction(
             @Valid @RequestBody TransactionRequest request,
-            @RequestParam Long userId
+            @AuthenticationPrincipal UserDetails userDetails
     ) {
 
         try {
-            TransactionResponse response = transactionService.createTransaction(request, userId);
+            String email = userDetails.getUsername();
+            TransactionResponse response = transactionService.createTransaction(request, email);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
@@ -38,10 +41,11 @@ public class TransactionController {
 
     @GetMapping
     public ResponseEntity<List<TransactionResponse>> getAllTransactions(
-            @RequestParam Long userId
+            @AuthenticationPrincipal UserDetails userDetails
     ) {
         try {
-            List<TransactionResponse> transactions = transactionService.getAllTransactions(userId);
+            String email = userDetails.getUsername();
+            List<TransactionResponse> transactions = transactionService.getAllTransactions(email);
             return ResponseEntity.ok(transactions);
         } catch (Exception e) {
             return ResponseEntity.internalServerError().build();
@@ -51,10 +55,11 @@ public class TransactionController {
     @GetMapping("/{id}")
     public ResponseEntity<TransactionResponse> getTransactions(
             @PathVariable Long id,
-            @RequestParam Long userId
+            @AuthenticationPrincipal UserDetails userDetails
     ) {
 
-        return transactionService.getTransactionById(id, userId)
+        String email = userDetails.getUsername();
+        return transactionService.getTransactionById(id, email)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
 
@@ -63,10 +68,12 @@ public class TransactionController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTransaction(
             @PathVariable Long id,
-            @RequestParam Long userId
+            @AuthenticationPrincipal UserDetails userDetails
             ) {
-        if (transactionService.getTransactionById(id, userId).isPresent()) {
-            transactionService.deleteTransaction(id, userId);
+
+        String email = userDetails.getUsername();
+        if (transactionService.getTransactionById(id, email).isPresent()) {
+            transactionService.deleteTransaction(id, email);
             return ResponseEntity.ok().build();
         }
         return ResponseEntity.notFound().build();
