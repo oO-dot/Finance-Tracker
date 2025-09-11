@@ -2,8 +2,11 @@ package com.example.financetracker.service;
 
 import com.example.financetracker.dto.TransactionRequest;
 import com.example.financetracker.dto.TransactionResponse;
+import com.example.financetracker.exception.UserNotFoundException;
 import com.example.financetracker.model.Transaction;
 import com.example.financetracker.repository.TransactionRepository;
+import com.example.financetracker.model.User;
+import com.example.financetracker.repository.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -26,14 +29,18 @@ public class TransactionService {
 
     final TransactionRepository transactionRepository;
     final CurrencyService currencyService;
+    final UserRepository userRepository;
 
     @Transactional
-    public TransactionResponse createTransaction(TransactionRequest request) {
+    public TransactionResponse createTransaction(TransactionRequest request, String email) {
+
+        User user = getUserByEmail(email);
 
         Transaction transaction = new Transaction(
                 request.getDescription(),
                 request.getAmount(),
-                request.getCurrencyCode()
+                request.getCurrencyCode(),
+                user
         );
 
         if (!"RUB".equals(transaction.getCurrencyCode())) {
@@ -53,25 +60,35 @@ public class TransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<TransactionResponse> getAllTransactions() {
+    public List<TransactionResponse> getAllTransactions(String email) {
 
-        return transactionRepository.findAll().stream()
+        User user = getUserByEmail(email);
+
+        return transactionRepository.findByUser(user).stream()
                 .map(this::convertToResponse)
                 .collect(Collectors.toList());
 
     }
 
     @Transactional(readOnly = true)
-    public Optional<TransactionResponse> getTransactionById(Long id) {
+    public Optional<TransactionResponse> getTransactionById(Long id, String email) {
+
+        User user = getUserByEmail(email);
 
         return transactionRepository.findById(id)
+                .filter(transaction -> transaction.getUser().getId().equals(user.getId()))
                 .map(this::convertToResponse);
 
     }
 
     @Transactional
-    public void deleteTransaction(Long id) {
-        transactionRepository.deleteById(id);
+    public void deleteTransaction(Long id, String email) {
+
+        User user = getUserByEmail(email);
+
+        transactionRepository.findById(id)
+                .filter(transaction -> transaction.getUser().getId().equals(user.getId()))
+                .ifPresent(transactionRepository::delete);
     }
 
     public TransactionResponse convertToResponse(Transaction  transaction) {
@@ -83,6 +100,12 @@ public class TransactionService {
         response.setAmountInRub(transaction.getAmountInRub());
         response.setDate(transaction.getDate());
         return response;
+    }
+
+    // Вспомогательный метод для получения пользователя по email в этом же TransactionService классе используем его и все
+    private User getUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException("User not found with email: " + email));
     }
 
 }

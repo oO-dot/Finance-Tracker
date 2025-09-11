@@ -35,11 +35,21 @@ public class Transaction {
     @Column(nullable = false)
     LocalDate date; // Дата операции. Устанавливается автоматически в момент создания записи.
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    User user;
 
-    public Transaction(String description, BigDecimal amount, String currencyCode) {
+    @PrePersist
+    public void prePersist() {
+        this.date = LocalDate.now();
+    }
+
+    public Transaction(String description, BigDecimal amount, String currencyCode, User user) {
         this.description = description;
         this.amount = amount;
         this.currencyCode = currencyCode.toUpperCase();
-        this.date = LocalDate.now();
+        this.user = user;
     }
+
+
 }
